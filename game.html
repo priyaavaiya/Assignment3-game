@@ -1,0 +1,163 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Assignment</title>
+
+<style>
+body {
+  margin: 0;
+  background: linear-gradient(to top, #a8edea, #fed6e3);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.game {
+  width: 600px;
+  height: 250px;
+  background: white;
+  border: 3px solid black;
+  position: relative;
+  overflow: hidden;
+}
+
+#player {
+  width: 50px;
+  height: 50px;
+  background-image: url('https://cdn-icons-png.flaticon.com/512/2922/2922506.png');
+  background-size: cover;
+  position: absolute;
+  bottom: 0;
+  left: 50px;
+}
+
+/* Bottom obstacle */
+#hurdle {
+  width: 40px;
+  height: 30px;
+  background: red;
+  position: absolute;
+  bottom: 0;
+  left: 600px;
+  animation: moveHurdle 2s linear infinite;
+}
+
+/* Top obstacle */
+#topHurdle {
+  width: 40px;
+  height: 60px;
+  background: red;
+  position: absolute;
+  top: 0;
+  left: 600px;
+  animation: moveHurdle 2s linear infinite;
+}
+
+@keyframes moveHurdle {
+  0% { left: 600px; }
+  100% { left: -40px; }
+}
+
+.jump {
+  animation: jump 0.6s ease-out;
+}
+
+@keyframes jump {
+  0% { bottom: 0; }
+  50% { bottom: 120px; }
+  100% { bottom: 0; }
+}
+
+#score {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 18px;
+}
+</style>
+</head>
+
+<body>
+<div class="game">
+  <div id="score">Score: 0</div>
+  <div id="player"></div>
+  <div id="hurdle"></div>
+  <div id="topHurdle"></div>
+</div>
+
+<script>
+const player = document.getElementById("player");
+const hurdle = document.getElementById("hurdle");
+const topHurdle = document.getElementById("topHurdle");
+const scoreText = document.getElementById("score");
+
+let playerLeft = 50;
+let lives = 2;
+let score = 0;
+let obstaclePassed = false;
+
+/* Jump (unchanged logic) */
+function jump() {
+  if (!player.classList.contains("jump")) {
+    player.classList.add("jump");
+    setTimeout(() => {
+      player.classList.remove("jump");
+    }, 600);
+  }
+}
+
+/* Horizontal movement */
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" || e.code === "ArrowUp") jump();
+  if (e.code === "ArrowLeft") playerLeft -= 20;
+  if (e.code === "ArrowRight") playerLeft += 20;
+
+  if (playerLeft < 0) playerLeft = 0;
+  if (playerLeft > 550) playerLeft = 550;
+
+  player.style.left = playerLeft + "px";
+});
+
+/* Game loop */
+let isAlive = setInterval(() => {
+  const playerBottom = parseInt(getComputedStyle(player).getPropertyValue("bottom"));
+  const hurdleLeft = parseInt(getComputedStyle(hurdle).getPropertyValue("left"));
+
+  /* COLLISION (Top OR Bottom obstacle) */
+  if (
+    hurdleLeft < playerLeft + 40 &&
+    hurdleLeft > playerLeft &&
+    (playerBottom < 30 || playerBottom > 120)
+  ) {
+    lives--;
+
+    if (lives > 0) {
+      alert("💥 You died! One life left.");
+      hurdle.style.left = "600px";
+      topHurdle.style.left = "600px";
+      obstaclePassed = false;
+    } else {
+      alert("💀 Game Over! Reload the page to play again.");
+      clearInterval(isAlive);
+    }
+  }
+
+  /* SCORING — ONLY when obstacle pair is passed */
+  if (hurdleLeft + 40 < playerLeft && !obstaclePassed) {
+    score++;
+    scoreText.innerText = "Score: " + score;
+    obstaclePassed = true;
+  }
+
+  /* Reset scoring flag when new obstacle comes */
+  if (hurdleLeft > 550) {
+    obstaclePassed = false;
+  }
+
+}, 10);
+</script>
+</body>
+</html>
+
